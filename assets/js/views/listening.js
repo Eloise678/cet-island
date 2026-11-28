@@ -6,7 +6,7 @@ window.CET = window.CET || {};
 (function () {
   var UI = function () { return CET.ui; };
   var ui = { setId: null, level: "ALL", year: 2025, exam: null, mode: null, type: "ALL" };
-  var player = { idx: -1, playing: false, auto: true, loop: false, hideText: false, rate: 0.8, timer: null };
+  var player = { idx: -1, playing: false, auto: true, loop: false, hideText: false, rate: 0.65, timer: null };
   var token = 0;
   var draft = {};       // 未提交的选择：qi -> 选项下标
   var revealed = false; // 当前套题是否已「查看答案」
@@ -1128,7 +1128,7 @@ window.CET = window.CET || {};
               "</span></div>" +
             '<div class="spacer"></div>' +
             '<div class="rate-slider"><span>语速 <b id="rateVal">' + player.rate.toFixed(2) + "x</b></span>" +
-              '<input type="range" id="rateRange" min="60" max="130" step="5" value="' +
+              '<input type="range" id="rateRange" min="50" max="130" step="5" value="' +
                 Math.round(player.rate * 100) + '" aria-label="语速" /></div>' +
           "</div>" +
           '<div class="row wrap" style="gap:8px">' +
@@ -1354,7 +1354,7 @@ window.CET = window.CET || {};
       player.rate = parseInt(e.target.value, 10) / 100;
       var val = root.querySelector("#rateVal");
       if (val) val.textContent = player.rate.toFixed(2) + "x";
-      if (origEl) origEl.playbackRate = Math.max(0.6, Math.min(1.3, player.rate));
+      if (origEl) origEl.playbackRate = Math.max(0.5, Math.min(1.3, player.rate));
       setHint("语速已调为 " + player.rate.toFixed(2) + "x" + (isOrig ? "，已应用到原音" : "，下一句生效"), "");
     });
 
@@ -1913,9 +1913,10 @@ window.CET = window.CET || {};
     var hasAudio = !!res.isOrig || passages.some(function (p) { return !!p.clip; });
     var ctlHtml = hasAudio
       ? '<div class="int-bulk" id="intCtl"><span class="tiny dim">全部设为</span>' +
-        '<input type="range" id="bulkRate" min="0.5" max="2" step="0.05" value="0.8" aria-label="批量倍速 0.5 到 2 倍" />' +
-        '<b class="rate-now" id="bulkRateVal">' + rateLabel(0.8) + "</b>" +
+        '<input type="range" id="bulkRate" min="0.5" max="2" step="0.05" value="0.65" aria-label="批量倍速 0.5 到 2 倍" />' +
+        '<b class="rate-now" id="bulkRateVal">' + rateLabel(0.65) + "</b>" +
         '<button class="chip" id="bulkApply" type="button">应用到全部</button>' +
+        '<button class="chip" id="bulkQuick06" type="button">全部 0.6×</button>' +
         '<button class="chip" id="bulkQuick08" type="button">全部 0.8×</button>' +
         '<button class="chip" id="bulkQuick1" type="button">全部 1×</button>' +
         '<span class="tiny dim int-note">批量只改当前值，之后各句的单独调整会各自保留</span></div>'
@@ -2031,8 +2032,9 @@ window.CET = window.CET || {};
             '<div class="player-info"><strong id="playerState">' + (useOrigAudio ? "播放原音" : "播放全文") + '</strong><span id="playerStatus">未开始</span></div>' +
             '<div class="spacer"></div>' +
             '<div class="rate-slider"><span>语速 <b id="rateVal">' + player.rate.toFixed(2) + "x</b></span>" +
-              '<input type="range" id="rateRange" min="60" max="130" step="5" value="' +
+              '<input type="range" id="rateRange" min="50" max="130" step="5" value="' +
                 Math.round(player.rate * 100) + '" aria-label="全局语速" /></div>' +
+            '<button class="chip" id="slowChip" type="button" title="一键切到 0.60x 精听速度">慢速 0.60×</button>' +
           "</div>" +
           '<div class="row wrap" style="gap:8px">' +
             '<button class="btn sm ghost" id="prevLine" type="button">上一句</button>' +
@@ -2358,6 +2360,17 @@ window.CET = window.CET || {};
       });
     }
 
+    var slowChip = root.querySelector("#slowChip");
+    if (slowChip) {
+      slowChip.addEventListener("click", function () {
+        var rr = root.querySelector("#rateRange");
+        if (rr) {
+          rr.value = "60";
+          rr.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+    }
+
     // 每句独立的倍速 / 单句循环 / 遍数 /「全部设为」批量写入
     function syncLoopUi() {
       root.querySelectorAll("[data-line-loop]").forEach(function (b) {
@@ -2542,6 +2555,13 @@ window.CET = window.CET || {};
     var bulkApply = root.querySelector("#bulkApply");
     if (bulkApply) {
       bulkApply.addEventListener("click", function () { applyBulkRate(parseFloat(bulkRate.value)); });
+    }
+    var bulk06 = root.querySelector("#bulkQuick06");
+    if (bulk06) {
+      bulk06.addEventListener("click", function () {
+        if (bulkRate) { bulkRate.value = "0.6"; }
+        applyBulkRate(0.6);
+      });
     }
     var bulk08 = root.querySelector("#bulkQuick08");
     if (bulk08) {
