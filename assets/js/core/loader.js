@@ -72,12 +72,12 @@ window.CET = window.CET || {};
    * @returns {Promise<void>}
    */
   function loadScripts(urls) {
-    // 一次性插入所有 <script>（loadScript 内部设了 s.async=false：浏览器会并行下载、
-    // 但严格按插入顺序执行）。原先 reduce 串行的写法要等前一个 onload 才插入下一个，
-    // 9 个听力数据文件因此一个接一个下载；改成并行后，下载耗时约等于最慢的那个文件，
-    // 而执行顺序依旧满足数据文件先于视图脚本的依赖。
-    var ps = urls.map(function (url) { return loadScript(url); });
-    return Promise.all(ps);
+    // 顺序加载：动态 <script async=false> 在并发插入时执行顺序不保证，
+    // 且本组数据存在依赖（listening-extra.js 会整体重赋数组，必须在它之后
+    // 加载 listening-2026.js；views/listening.js 必须最后）。保持串行最稳。
+    return urls.reduce(function (prev, url) {
+      return prev.then(function () { return loadScript(url); });
+    }, Promise.resolve());
   }
 
   /**
