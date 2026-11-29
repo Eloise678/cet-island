@@ -46,7 +46,7 @@ window.CET = window.CET || {};
       "assets/js/data/listening-extra.js",
       // 2026年6月四六级精听数据：必须在 listening-extra.js 之后执行
       // （listening-extra.js 会整体重赋 CET.data.listeningExtra，会覆盖先载入的数据）
-      "assets/js/data/listening-2026.js",
+      "assets/js/data/listening-2026.js?v=20261129cb",
       // 以下 3 个是「精听版逐句原文」数据：往 CET.data.listening2025 数组里对应的
       // 套题上挂 lines / lineBounds / passages。必须让 listening-2025-12.js（首屏已加载）
       // 先建立数组，再执行这 3 个文件填充，最后才执行 views/listening.js 渲染。
