@@ -72,9 +72,12 @@ window.CET = window.CET || {};
    * @returns {Promise<void>}
    */
   function loadScripts(urls) {
-    return urls.reduce(function (prev, url) {
-      return prev.then(function () { return loadScript(url); });
-    }, Promise.resolve());
+    // 一次性插入所有 <script>（loadScript 内部设了 s.async=false：浏览器会并行下载、
+    // 但严格按插入顺序执行）。原先 reduce 串行的写法要等前一个 onload 才插入下一个，
+    // 9 个听力数据文件因此一个接一个下载；改成并行后，下载耗时约等于最慢的那个文件，
+    // 而执行顺序依旧满足数据文件先于视图脚本的依赖。
+    var ps = urls.map(function (url) { return loadScript(url); });
+    return Promise.all(ps);
   }
 
   /**
