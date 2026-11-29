@@ -6,7 +6,7 @@ window.CET = window.CET || {};
 (function () {
   var UI = function () { return CET.ui; };
   var ui = { setId: null, level: "ALL", year: 2025, exam: null, mode: null, type: "ALL" };
-  var player = { idx: -1, playing: false, auto: true, loop: false, hideText: false, rate: 0.65, timer: null };
+  var player = { idx: -1, playing: false, auto: true, loop: false, hideText: false, rate: 1, timer: null };
   var token = 0;
   var draft = {};       // 未提交的选择：qi -> 选项下标
   var revealed = false; // 当前套题是否已「查看答案」
@@ -20,7 +20,8 @@ window.CET = window.CET || {};
   var batch = { busy: false, last: null }; // 批量导入进度与最近一次结果
   var stopAt = null;      // 原音模式下「播到本句结束就停」的时间点（秒）
   // 每句独立的倍速 / 循环 / 遍数：按套 + 句 id 存在 localStorage（刷新、切篇后仍保留）
-  var LINE_CTL_KEY = "cet.listening.lineCtl.v4";
+  // v5：旧版本可能保存了高于 1× 的逐句倍速，不能让它继续覆盖原版语速。
+  var LINE_CTL_KEY = "cet.listening.lineCtl.v5";
   // 用户手动校准的句界：setId -> 句 id -> {s, e}（秒）。刷新后保留，优先级高于实测/估算。
   var BOUND_KEY = "cet.listening.bounds.v3";
   var customBounds = {};  // setId -> { lineIndex: {s, e} }
@@ -163,6 +164,9 @@ window.CET = window.CET || {};
     if (player.timer) { clearTimeout(player.timer); player.timer = null; }
     var a = document.getElementById("origAudio");
     if (a) { try { a.pause(); } catch (e) { /* 忽略 */ } }
+    document.querySelectorAll(".tp-audio").forEach(function (clip) {
+      try { clip.pause(); } catch (e) { /* 忽略 */ }
+    });
     UI().stopSpeak();
     updatePlayBtn();
   }
@@ -1913,8 +1917,8 @@ window.CET = window.CET || {};
     var hasAudio = !!res.isOrig || passages.some(function (p) { return !!p.clip; });
     var ctlHtml = hasAudio
       ? '<div class="int-bulk" id="intCtl"><span class="tiny dim">全部设为</span>' +
-        '<input type="range" id="bulkRate" min="0.5" max="2" step="0.05" value="0.65" aria-label="批量倍速 0.5 到 2 倍" />' +
-        '<b class="rate-now" id="bulkRateVal">' + rateLabel(0.65) + "</b>" +
+        '<input type="range" id="bulkRate" min="0.5" max="2" step="0.05" value="1" aria-label="批量倍速 0.5 到 2 倍" />' +
+        '<b class="rate-now" id="bulkRateVal">' + rateLabel(1) + "</b>" +
         '<button class="chip" id="bulkApply" type="button">应用到全部</button>' +
         '<button class="chip" id="bulkQuick06" type="button">全部 0.6×</button>' +
         '<button class="chip" id="bulkQuick08" type="button">全部 0.8×</button>' +
@@ -2034,7 +2038,8 @@ window.CET = window.CET || {};
             '<div class="rate-slider"><span>语速 <b id="rateVal">' + player.rate.toFixed(2) + "x</b></span>" +
               '<input type="range" id="rateRange" min="50" max="130" step="5" value="' +
                 Math.round(player.rate * 100) + '" aria-label="全局语速" /></div>' +
-            '<button class="chip" id="slowChip" type="button" title="一键切到 0.60x 精听速度">慢速 0.60×</button>' +
+            '<button class="chip" id="originalChip" type="button" title="全部句子恢复真题原版语速">原版 1.00×</button>' +
+            '<button class="chip" id="slowChip" type="button" title="全部句子切到 0.60x 精听速度">慢速 0.60×</button>' +
           "</div>" +
           '<div class="row wrap" style="gap:8px">' +
             '<button class="btn sm ghost" id="prevLine" type="button">上一句</button>' +
@@ -2059,7 +2064,7 @@ window.CET = window.CET || {};
         (set.clipNote
           ? '<p class="tiny dim clip-note" style="margin-top:8px">' + UI().esc(set.clipNote) + "</p>"
           : "") +
-        '<p class="tiny dim play-ver" style="margin-top:4px">播放器 1125n（若点播放提示失败，请把版本号和提示原文发给我）</p>' +
+        '<p class="tiny dim play-ver" style="margin-top:4px">播放器 1129a（若点播放提示失败，请把版本号和提示原文发给我）</p>' +
         (set.transcriptNote
           ? '<p class="tiny dim" style="margin-top:8px">' + UI().esc(set.transcriptNote) + "</p>"
           : "") +
@@ -2145,6 +2150,7 @@ window.CET = window.CET || {};
     function playOrigAt(i) {
       var a = root.querySelector("#origAudio");
       if (!a) { setHint("播放器还没准备好，请刷新页面后重试", "warn"); return; }
+      UI().stopSpeak();
       pauseClips();
       var t = lineTiming(i);
       if (!isFinite(t.start)) {
@@ -2187,6 +2193,7 @@ window.CET = window.CET || {};
         if (!a.paused) { a.pause(); setHint("已暂停", ""); return; }
         stopAt = null;
         setHint("正在播放整卷原音", "");
+        UI().stopSpeak();
         try { a.playbackRate = player.rate; } catch (e4) { /* 忽略 */ }
         var p = a.play();
         if (p && p.catch) {
@@ -2360,14 +2367,18 @@ window.CET = window.CET || {};
       });
     }
 
+    var originalChip = root.querySelector("#originalChip");
+    if (originalChip) {
+      originalChip.addEventListener("click", function () {
+        if (bulkRate) { bulkRate.value = "1"; }
+        applyBulkRate(1);
+      });
+    }
     var slowChip = root.querySelector("#slowChip");
     if (slowChip) {
       slowChip.addEventListener("click", function () {
-        var rr = root.querySelector("#rateRange");
-        if (rr) {
-          rr.value = "60";
-          rr.dispatchEvent(new Event("input", { bubbles: true }));
-        }
+        if (bulkRate) { bulkRate.value = "0.6"; }
+        applyBulkRate(0.6);
       });
     }
 
@@ -2534,6 +2545,10 @@ window.CET = window.CET || {};
       saveLineCtl();
       // 批量语速同时作为全局语速，让「播放本篇 / 整卷原音」也跟随同一个值
       player.rate = v;
+      root.querySelectorAll(".tp-audio").forEach(function (a) {
+        if (a.paused) return;
+        try { a.playbackRate = v; } catch (e) { /* 忽略 */ }
+      });
       var rv = root.querySelector("#rateVal");
       if (rv) { rv.textContent = player.rate.toFixed(2) + "x"; }
       var rr = root.querySelector("#rateRange");
@@ -2729,6 +2744,7 @@ window.CET = window.CET || {};
       var a = clipAudio(pi);
       if (!p || !a) { setHint("本篇音频还没准备好，请刷新后重试", "warn"); return; }
       var t = clipTiming(p, i);
+      UI().stopSpeak();
       pauseClips();
       var oa = root.querySelector("#origAudio");
       if (oa && !oa.paused) { oa.pause(); }
@@ -2759,6 +2775,7 @@ window.CET = window.CET || {};
         var a = clipAudio(pi);
         if (!a) { setHint("本篇音频还没准备好，请刷新后重试", "warn"); return; }
         if (!a.paused) { a.pause(); setHint("已暂停（本篇）", ""); return; }
+        UI().stopSpeak();
         pauseClips();
         var oa = root.querySelector("#origAudio");
         if (oa && !oa.paused) { oa.pause(); }
@@ -2842,7 +2859,7 @@ window.CET = window.CET || {};
         player.idx = -1;
         loopLine = -1;
         setHint("本篇循环：已从头重新播放", "");
-        seekThenPlay(a, Math.max(0, tLoop.start || 0), 1);
+        seekThenPlay(a, Math.max(0, tLoop.start || 0), player.rate);
       });
       // 句界检查：timeupdate 的触发间隔在 Chrome 里可达 250ms，靠它判句尾会过冲，
       // 容易把下一句开头带出来。这里抽成函数，timeupdate 之外再用 40ms 定时器兜一层。
