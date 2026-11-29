@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音频速度检测</title>
+<style>
+  :root{--ink:#1d232b;--muted:#68727e;--line:rgba(29,35,43,.14);--ok:#1a7f4f;--bad:#b3352c;--warn:#9a6b16;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f6f8;color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.6;padding:24px 16px 60px}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:22px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+  button{background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:16px;cursor:pointer}
+  button:disabled{background:#9aa4b2;cursor:not-allowed}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+  .row:last-child{border-bottom:0}
+  .k{color:var(--muted)}
+  .v{font-weight:600;text-align:right}
+  .big{font-size:19px;font-weight:700;margin:10px 0 2px}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  #verdict{border-left:4px solid var(--line);padding-left:12px;white-space:pre-wrap;font-size:15px}
+  .hint{font-size:13px;color:var(--muted);margin-top:10px}
+  .bar{height:10px;background:#e6e9ee;border-radius:6px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:#1d4ed8;width:0%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>音频播放速度检测</h1>
+  <div class="sub">用 10 秒标准测试音测量设备实际播放速度。全程约 35 秒，请戴耳机或开声音听到底。</div>
+  <div class="card">
+    <button id="start">开始检测</button>
+    <div class="hint" id="phase">点击后依次测：① 浏览器 audio 元素 → ② WebAudio 引擎 → ③ 网站真题音频</div>
+    <div class="bar"><i id="pb"></i></div>
+  </div>
+  <div class="card" id="res" style="display:none">
+    <div class="row"><span class="k">① audio 元素播 10 秒测试音</span><span class="v" id="rA">—</span></div>
+    <div class="row"><span class="k">② WebAudio 引擎播同一测试音</span><span class="v" id="rB">—</span></div>
+    <div class="row"><span class="k">③ 网站真题音频实测速率</span><span class="v" id="rC">—</span></div>
+    <div class="row"><span class="k">audio 元素 playbackRate</span><span class="v" id="rPR">—</span></div>
+    <div class="row"><span class="k">声卡采样率 AudioContext.sampleRate</span><span class="v" id="rSR">—</span></div>
+    <div class="row"><span class="k">浏览器 / 设备 (UserAgent)</span><span class="v" id="rUA" style="max-width:60%;word-break:break-all;font-weight:400;font-size:12px">—</span></div>
+    <div class="big" id="verdictTitle">—</div>
+    <div id="verdict"></div>
+    <div class="hint">请把本卡片<b>截图</b>发给 AI（包含上面每一行）。</div>
+  </div>
+</div>
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+function makeToneBlob(sec){
+  var sr=44100, n=sr*sec;
+  var buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+  function w(o,s){ for(var i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); }
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVEfmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,'data'); v.setUint32(40,n*2,true);
+  for(var i=0;i<n;i++){
+    var t=i/sr;
+    var a=0.4*Math.sin(2*Math.PI*440*t);
+    var env=Math.min(1, t*0.08, (sec-t)*0.08);
+    var s=Math.round(a*env*32767);
+    v.setInt16(44+i*2, s, true);
+  }
+  return new Blob([buf],{type:'audio/wav'});
+}
+
+// 用 audio 元素播测试音，测真实流逝时间
+function testA(){
+  return new Promise(function(res){
+    var sec=10, url=URL.createObjectURL(makeToneBlob(sec));
+    var a=new Audio(url);
+    a.playbackRate=1;
+    var t0=null, last=null;
+    a.addEventListener('playing', function(){ if(t0===null){ t0=performance.now(); last=0; } });
+    a.addEventListener('timeupdate', function(){
+      if(t0===null) return;
+      last=a.currentTime;
+      $('phase').textContent='① 浏览器 audio 元素：进度 '+a.currentTime.toFixed(1)+' / '+sec+' 秒';
+      $('pb').style.width=(a.currentTime/sec*33)+'%';
+    });
+    a.addEventListener('ended', function(){
+      var wall=(performance.now()-t0)/1000;
+      res({ audioSec: last>=sec-0.05? sec : last, wall: wall });
+      URL.revokeObjectURL(url);
+    });
+    a.addEventListener('error', function(){ res({err:'播放失败'}); });
+    a.play().catch(function(){ res({err:'浏览器拦截了自动播放，请再点一次开始'}); });
+  });
+}
+
+// WebAudio 引擎播同一测试音
+function testB(){
+  return new Promise(function(res){
+    var sec=10;
+    var ctx=new (window.AudioContext||window.webkitAudioContext)();
+    var n=ctx.sampleRate*sec;
+    var buf=ctx.createBuffer(1,n,ctx.sampleRate);
+    var d=buf.getChannelData(0);
+    for(var i=0;i<n;i++){
+      var t=i/ctx.sampleRate;
+      var env=Math.min(1,t*0.08,(sec-t)*0.08);
+      d[i]=0.4*Math.sin(2*Math.PI*440*t)*env;
+    }
+    var src=ctx.createBufferSource();
+    src.buffer=buf; src.connect(ctx.destination);
+    var t0=performance.now();
+    src.onended=function(){
+      var wall=(performance.now()-t0)/1000;
+      ctx.close();
+      res({ wall: wall });
+    };
+    $('phase').textContent='② WebAudio 引擎播放中…';
+    src.start();
+    var iv=setInterval(function(){
+      var el=(performance.now()-t0)/1000;
+      $('pb').style.width=(33+el/sec*33)+'%';
+      if(el>sec+3){ clearInterval(iv); }
+    },300);
+  });
+}
+
+// 网站真题音频：8 秒内测 速度斜率
+function testC(){
+  return new Promise(function(res){
+    var a=new Audio('assets/audio/2024/cet4-2024-06-set1.mp3?cb='+Date.now());
+    a.preload='auto';
+    var t0=null, c0=0, samples=[];
+    a.addEventListener('playing', function(){ if(t0===null){ t0=performance.now(); c0=a.currentTime; } });
+    a.addEventListener('timeupdate', function(){
+      if(t0===null) return;
+      var wall=(performance.now()-t0)/1000;
+      samples.push([wall, a.currentTime]);
+      $('phase').textContent='③ 网站真题音频：已播 '+a.currentTime.toFixed(1)+' 秒 / 用时 '+wall.toFixed(1)+' 秒';
+      $('pb').style.width=(66+Math.min(1,wall/8)*34)+'%';
+      if(wall>=8){ a.pause(); finish(); }
+    });
+    function finish(){
+      if(samples.length<2){ res({err:'取样不足'}); return; }
+      var dw=samples[samples.length-1][0]-samples[0][0];
+      var da=samples[samples.length-1][1]-samples[0][1];
+      res({ rate: da/dw, pr: a.playbackRate });
+    }
+    a.addEventListener('error', function(){ res({err:'加载失败'}); });
+    a.play().catch(function(){ res({err:'浏览器拦截了自动播放，请再点一次开始'}); });
+  });
+}
+
+function rateTag(r){
+  if(r>=0.92 && r<=1.08) return ['正常', 'ok'];
+  if(r>=1.15 && r<=2.1) return ['偏快 ≈'+r.toFixed(2)+' 倍', 'bad'];
+  if(r<=0.88) return ['偏慢 ≈'+r.toFixed(2)+' 倍', 'warn'];
+  return ['异常 '+r.toFixed(2), 'bad'];
+}
+
+$('start').addEventListener('click', function(){
+  $('start').disabled=true;
+  $('rUA').textContent=navigator.userAgent;
+  var ctx=new (window.AudioContext||window.webkitAudioContext)();
+  $('rSR').textContent=ctx.sampleRate+' Hz';
+  ctx.close();
+
+  testA().then(function(a){
+    if(a.err){ $('rA').textContent=a.err; return Promise.all([{wall:1},{rate:1,pr:1}]); }
+    var tag=rateTag(a.wall/10);
+    $('rA').innerHTML='<span class="'+tag[1]+'">'+a.wall.toFixed(1)+' 秒 · '+tag[0]+'</span>';
+    return testB().then(function(b){
+      var t2=rateTag(b.wall/10);
+      $('rB').innerHTML='<span class="'+t2[1]+'">'+b.wall.toFixed(1)+' 秒 · '+t2[0]+'</span>';
+      return testC().then(function(c){
+        if(c.err){ $('rC').textContent=c.err; }
+        else{
+          var t3=rateTag(c.rate);
+          $('rC').innerHTML='<span class="'+t3[1]+'">'+c.rate.toFixed(2)+' 倍 · '+t3[0]+'</span>';
+          $('rPR').textContent=c.pr+'×';
+        }
+        verdict(a,b,c);
+      });
+    });
+  });
+});
+
+function verdict(a,b,c){
+  $('res').style.display='block';
+  $('pb').style.width='100%';
+  var v=[], t='✅ 设备播放速度正常';
+  var aFast = a.wall && (a.wall/10)>1.15, aSlow = a.wall && (a.wall/10)<0.9;
+  var bFast = b.wall && (b.wall/10)>1.15, bSlow = b.wall && (b.wall/10)<0.9;
+  var cFast = c && c.rate && c.rate>1.15;
+  if(aFast||aSlow){
+    if(bFast||bSlow){
+      t='❌ 系统音频输出被加/减速';
+      v.push('audio 元素和 WebAudio 都不在 1 倍速 → 问题在系统/声卡/驱动层，与浏览器无关。');
+      v.push('请检查：Windows 设置 → 系统 → 声音 → 音量合成器/高级；声卡驱动的"音效增强"；蓝牙耳机的低延迟模式。');
+    } else {
+      t='⚠️ 浏览器在改播放速度';
+      v.push('audio 元素被加/减速，但 WebAudio 正常 → 多半是浏览器扩展（如"视频速度控制"类）或浏览器手势速度设置在改 playbackRate。');
+      v.push('请按 Ctrl+Shift+N 开无痕窗口（默认禁用扩展）再测一次；或在扩展管理里逐个停用排查。');
+    }
+  } else if(cFast){
+    t='⚠️ 网站音频仍被加速';
+    v.push('测试音速度正常，但网站真题音频偏快 → 音频文件或浏览器缓存问题。请截图告诉我 ③ 的具体倍率。');
+  } else if(a.err){
+    t='⚠️ 未完成';
+    v.push('测试音播放被拦截或失败：请再点一次"开始检测"，或换 Chrome/Edge 打开本页。');
+  } else {
+    v.push('两条通道都是 1 倍速，真题音频也正常 → 设备没有问题。');
+    v.push('如果你仍觉得语速快，请截图本页并告诉我你觉得快的是哪一套题，我来对比官方原速。');
+  }
+  $('verdictTitle').textContent=t;
+  $('verdict').textContent=v.join('\n');
+}
+</script>
+</body>
+</html>
