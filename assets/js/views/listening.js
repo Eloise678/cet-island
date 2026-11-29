@@ -2838,6 +2838,9 @@ window.CET = window.CET || {};
         // 音频就已 ended。这里补上：若当前句仍在单句循环且遍数未满，跳回句首继续。
         var hit = player.idx >= 0 ? passageOf(player.idx) : null;
         if (hit && hit.pi === piNow && loopLine === player.idx && loopTotal > 1) {
+          // 防重入：若 checkLineProgress 已在处理本遍句尾（正在淡出），
+          // ended 不应再计一遍，交给淡出回调跳回句首继续即可。
+          if (a.__tailStop) { return; }
           if (loopDone < loopTotal - 1) {
             var t = clipTiming(hit.p, player.idx);
             loopDone += 1;
@@ -2878,6 +2881,10 @@ window.CET = window.CET || {};
           // 句界数据已保证句尾有 >=0.1s 静音，因此只在最后 60ms 做 70ms 淡出：
           // 淡出起点落在静音里，绝不会吃掉末词；淡完（end+10ms）再暂停，给设备留缓冲。
           var fadeFrom = Math.max(t2.start + 0.15, t2.end - 0.06);
+          // 防重入：本遍句尾已触发淡出（__tailStop=true）时，timeupdate 与 40ms
+          // 定时器仍会进来，但 currentTime 还停在句尾，不能重复给 loopDone 加 1，
+          // 否则 5 遍会被瞬间数完、实际只播 2~3 遍。淡出回调跳回句首后才会重置。
+          if (a.__tailStop) { return; }
           if (t2.end > t2.start && a.currentTime >= fadeFrom) {
             if (loopLine === player.idx && loopTotal > 1) {
               loopDone += 1;
