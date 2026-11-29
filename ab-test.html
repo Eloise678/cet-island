@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>语速 A/B 对比试听</title>
+<style>
+  body{margin:0;background:#f5f6f8;color:#1d232b;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.7;padding:24px 16px 60px}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:22px;margin:8px 0 6px}
+  .sub{color:#68727e;font-size:14px;margin-bottom:18px}
+  .card{background:#fff;border:1px solid rgba(29,35,43,.14);border-radius:14px;padding:18px;margin-bottom:14px}
+  .btn{display:block;width:100%;text-align:left;background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:14px 16px;font-size:16px;cursor:pointer;margin-bottom:10px}
+  .btn small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:3px}
+  .btn.alt{background:#0f766e}
+  .btn.alt2{background:#7c3aed}
+  audio{width:100%;margin-top:6px}
+  .note{font-size:14px;color:#68727e}
+  .q{font-size:16px;font-weight:700;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>语速 A/B 对比试听</h1>
+  <div class="sub">三段各 30 秒。点按钮播放，凭耳朵判断语速，然后把答案告诉我。</div>
+
+  <div class="card">
+    <button class="btn" onclick="play(0)">A · 2026年6月四级 · 长对话 <small>来源：可可英语（此前一直正常的那批音频）</small></button>
+    <button class="btn alt" onclick="play(1)">B · 2025年6月四级 · 短文 <small>来源：你发的真题库（已转成真MP3，网站现在用的就是它）</small></button>
+    <button class="btn alt2" onclick="play(2)">C · 与 B 相同的一段（原始AAC直转） <small>用来对比"转码是否改变听感"</small></button>
+    <audio id="au" controls></audio>
+  </div>
+
+  <div class="card">
+    <div class="q">请回答我两个问题：</div>
+    <p class="note">1. A 的语速你觉得正常吗？<br>
+       2. B（或 C）比 A 快吗？快多少——"略快"还是"明显快一倍"？</p>
+    <p class="note">提示：A 是两人对话，B 是独白播报，内容不同但语速都可以对比。</p>
+  </div>
+</div>
+<script>
+var srcs=[
+  "ab-a.mp3?cb=1",
+  "ab-b.mp3?cb=1",
+  "ab-c.mp3?cb=1"
+];
+function play(i){
+  var a=document.getElementById("au");
+  a.src=srcs[i]+"&t="+Date.now();
+  a.playbackRate=1;
+  a.play();
+}
+</script>
+</body>
+</html>
