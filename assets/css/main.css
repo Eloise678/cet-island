@@ -2161,6 +2161,18 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   background: var(--panel);
   color: var(--text);
 }
+.tp .line .line-reps .line-reps-custom {
+  width: 42px;
+  height: 24px;
+  font-size: 11.5px;
+  padding: 1px 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.tp .line .line-reps .line-reps-custom[hidden] { display: none; }
 .line-tools {
   flex: none;
   margin-left: auto;
