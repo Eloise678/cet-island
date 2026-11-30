@@ -9,6 +9,9 @@
    依赖：assets/js/core/loader.js 必须先于本文件加载。
    ========================================================= */
 window.CET = window.CET || {};
+// 精简版没有首屏同步加载的 dashboard.js，需在此初始化视图注册表，
+// 否则 setView() 访问 CET.views[id] 会抛错导致整页空白。
+window.CET.views = window.CET.views || {};
 
 (function () {
   var ICONS = {
