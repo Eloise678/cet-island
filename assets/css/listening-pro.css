@@ -1,0 +1,346 @@
+/* =========================================================
+   CET 听力岛 · 听力专版视觉升级
+   现代流行风格：柔和渐变、玻璃质感、清晰层级、微动效
+   加载于 main.css 之后，覆盖听力相关样式
+   ========================================================= */
+
+/* ---------- 全局基调：更柔和高级的背景光晕 ---------- */
+:root[data-theme="dark"] {
+  --lp-accent: #8ba4ff;
+  --lp-accent-2: #c08cff;
+  --lp-teal: #45e0c6;
+}
+:root[data-theme="light"] {
+  --lp-accent: #4f6ef5;
+  --lp-accent-2: #8c5cf0;
+  --lp-teal: #0aa593;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 12% -5%, var(--glow-1), transparent 60%),
+    radial-gradient(760px 520px at 100% 0%, var(--glow-2), transparent 55%),
+    radial-gradient(700px 480px at 60% 100%, var(--glow-3), transparent 60%);
+}
+:root[data-theme="light"] body::before { opacity: 0.75; }
+
+/* ---------- 侧边栏：更精致 ---------- */
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel-2), transparent 55%);
+}
+.brand-mark {
+  box-shadow: 0 14px 32px rgba(124, 155, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2));
+}
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(124, 155, 255, 0.16), rgba(180, 124, 255, 0.1));
+  border-color: rgba(124, 155, 255, 0.34);
+}
+.nav-item.active::before {
+  box-shadow: 0 0 12px rgba(124, 155, 255, 0.8);
+}
+.side-feature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+.side-feature-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--grad-soft);
+  font-size: 17px;
+}
+.side-feature div { display: flex; flex-direction: column; line-height: 1.35; }
+.side-feature strong { font-size: 13px; }
+.side-feature small { font-size: 11px; color: var(--dim); }
+.side-note {
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.topbar .eyebrow { color: var(--lp-accent); font-weight: 700; }
+.topbar h1 {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------- 通用卡片升级 ---------- */
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  backdrop-filter: var(--glass);
+  box-shadow: var(--shadow);
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+
+/* ---------- 听力首页：来源说明条 ---------- */
+.source-line {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  padding: 10px 14px;
+  font-size: 11.5px;
+  color: var(--dim);
+  line-height: 1.7;
+}
+.source-line a { color: var(--lp-accent); text-decoration: none; }
+.source-line a:hover { text-decoration: underline; }
+
+/* ---------- 筛选器：胶囊化 ---------- */
+.filter-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip {
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.chip:hover {
+  border-color: var(--lp-accent);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.chip.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2));
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(124, 155, 255, 0.35);
+}
+.year-chip { font-variant-numeric: tabular-nums; }
+.year-none { opacity: 0.65; }
+
+/* ---------- 套题卡片：现代网格卡 ---------- */
+.grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 16px;
+}
+.exam-card {
+  position: relative;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  cursor: default;
+}
+.exam-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--grad-soft);
+  transform: translate(38%, -42%);
+  pointer-events: none;
+}
+.exam-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(124, 155, 255, 0.5);
+  box-shadow: 0 26px 54px rgba(6, 12, 32, 0.4);
+}
+:root[data-theme="light"] .exam-card:hover { box-shadow: 0 20px 44px rgba(40, 60, 120, 0.16); }
+.exam-card h3 { font-size: 16px; font-weight: 750; letter-spacing: 0.2px; }
+.exam-card .set-source { min-height: 34px; line-height: 1.5; }
+.exam-card .tag {
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.exam-card .set-meta span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.exam-actions .btn { border-radius: 11px; font-weight: 700; }
+.exam-actions .btn.primary {
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(124, 155, 255, 0.3);
+}
+.exam-actions .btn.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+/* ---------- 折叠工具区 ---------- */
+.fold {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  overflow: hidden;
+}
+.fold > summary {
+  padding: 13px 16px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--muted);
+  list-style: none;
+  transition: background 0.2s, color 0.2s;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "＋ "; color: var(--lp-accent); }
+.fold[open] > summary::before { content: "－ "; }
+.fold > summary:hover { background: var(--panel-2); color: var(--text); }
+.fold-body { padding: 0 16px 16px; }
+
+/* ---------- 精听页：篇目卡片 ---------- */
+.tp-list { gap: 16px; }
+.tp {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  backdrop-filter: var(--glass);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.tp:hover { border-color: rgba(124, 155, 255, 0.35); }
+.tp-head {
+  padding: 14px 16px;
+  background: linear-gradient(180deg, var(--panel-2), transparent);
+  border-bottom: 1px solid var(--line);
+}
+.tp-head b { font-size: 15px; font-weight: 750; }
+.tp-body { padding: 14px 16px 16px; }
+.tp-q .q-chip {
+  border-radius: 8px;
+  background: var(--grad-soft);
+  border: 1px solid rgba(124, 155, 255, 0.28);
+  color: var(--lp-accent);
+  font-weight: 700;
+}
+.tp-player {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel-2);
+  padding: 10px 12px;
+}
+
+/* ---------- 精听逐句：行卡片化 ---------- */
+.tp .line {
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 11px 13px;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.tp .line:hover {
+  background: var(--panel-2);
+  border-color: var(--line);
+}
+.tp .line.active {
+  border-color: rgba(124, 155, 255, 0.55);
+  background: var(--grad-soft);
+  box-shadow: inset 3px 0 0 var(--lp-accent);
+}
+.tp .line.active .line-no {
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2));
+  color: #fff;
+}
+.tp .line .line-no {
+  border-radius: 999px;
+  background: var(--panel-2);
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lp-accent);
+}
+.tp .line .sp { color: var(--lp-teal); font-weight: 700; }
+.tp .line .txt { font-size: 16px; line-height: 1.6; }
+.tp .line .txt span.cn { font-size: 13px; }
+.tp .line .line-ctl .play-mini {
+  border-radius: 10px;
+  background: var(--grad-soft);
+  border: 1px solid rgba(124, 155, 255, 0.3);
+  color: var(--lp-accent);
+  font-weight: 700;
+}
+.tp .line .line-loop {
+  border-radius: 9px;
+  font-weight: 700;
+}
+.tp .line .line-loop.on {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2));
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(124, 155, 255, 0.32);
+}
+.tp .line .line-reps select,
+.tp .line .line-reps .line-reps-custom {
+  border-radius: 9px;
+  border-color: var(--line-strong);
+}
+
+/* ---------- 做题页 / 详情页 ---------- */
+.btn.primary {
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--lp-accent), var(--lp-accent-2));
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 10px 22px rgba(124, 155, 255, 0.28);
+}
+.btn.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.tag {
+  border-radius: 8px;
+  font-weight: 700;
+}
+.tag.accent { background: var(--grad-soft); color: var(--lp-accent); border-color: rgba(124, 155, 255, 0.3); }
+
+/* ---------- 按钮/输入通用微动效 ---------- */
+.btn, .chip, .icon-btn, button { transition: transform 0.18s, box-shadow 0.18s, filter 0.18s, background 0.18s, border-color 0.18s, color 0.18s; }
+input[type="range"] { accent-color: var(--lp-accent); }
+
+/* ---------- 渐入动画 ---------- */
+.view-enter { animation: lpFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes lpFadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.exam-card { animation: lpFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.exam-card:nth-child(2) { animation-delay: 0.04s; }
+.exam-card:nth-child(3) { animation-delay: 0.08s; }
+.exam-card:nth-child(4) { animation-delay: 0.12s; }
+.exam-card:nth-child(5) { animation-delay: 0.16s; }
+.exam-card:nth-child(6) { animation-delay: 0.2s; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 900px) {
+  .grid-auto { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+@media (max-width: 640px) {
+  .exam-card { padding: 15px; }
+  .tp-body { padding: 12px; }
+  .tp .line .txt { font-size: 15px; }
+}

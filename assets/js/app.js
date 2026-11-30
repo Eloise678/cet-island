@@ -12,21 +12,12 @@ window.CET = window.CET || {};
 
 (function () {
   var ICONS = {
-    dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',
-    vocab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v18H6.5A2.5 2.5 0 0 0 4 23"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v18h4.5A2.5 2.5 0 0 1 20 23"/></svg>',
-    speaking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>',
-    listening: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M4 15v3a2 2 0 0 0 2 2h2v-6H6a2 2 0 0 0-2 2z"/><path d="M20 15v3a2 2 0 0 1-2 2h-2v-6h2a2 2 0 0 1 2 2z"/></svg>',
-    groups: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="8.5" cy="7.5" r="3.5"/><path d="M21 21v-1.8a4 4 0 0 0-3-3.7"/><path d="M16.5 4.2a3.5 3.5 0 0 1 0 6.6"/></svg>',
-    points: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4v1.5a3 3 0 0 0 3 3"/><path d="M17 5.5H20v1.5a3 3 0 0 1-3 3"/></svg>'
+    listening: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M4 15v3a2 2 0 0 0 2 2h2v-6H6a2 2 0 0 0-2 2z"/><path d="M20 15v3a2 2 0 0 1-2 2h-2v-6h2a2 2 0 0 1 2 2z"/></svg>'
   };
 
+  // 精简版：仅保留听力练习板块
   var NAV = [
-    { id: "dashboard", label: "学习总览" },
-    { id: "vocab", label: "高频词汇" },
-    { id: "speaking", label: "口语练习" },
-    { id: "listening", label: "听力练习" },
-    { id: "groups", label: "学习小组" },
-    { id: "points", label: "积分中心" }
+    { id: "listening", label: "听力练习" }
   ];
 
   // 视图 -> 需要的脚本（按顺序加载）。dashboard 已在 index.html 同步加载，无需记录。
@@ -37,8 +28,6 @@ window.CET = window.CET || {};
   //   CET.data.listening2025（由 listening-2025-12.js 建立数组，下面 3 个文件往数组里填 lines）
   // 这些必须在视图脚本执行之前就位，否则首次进入听力页会看到「精听版没有原文」。
   var VIEW_SCRIPTS = {
-    vocab: ["assets/js/views/vocab.js"],
-    speaking: ["assets/js/views/speaking.js"],
     listening: [
       "assets/js/data/listening-audio-online.js",
       "assets/js/data/listening-bounds.js",
@@ -54,13 +43,12 @@ window.CET = window.CET || {};
       "assets/js/data/listening-2025-12-cet4-s1.js",
       "assets/js/data/listening-2025-06-cet4-s1-r6.js",
       "assets/js/views/listening.js"
-    ],
-    groups: ["assets/js/views/groups.js"],
-    points: ["assets/js/views/points.js"]
+    ]
   };
 
   var WEEK = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-  var current = "dashboard";
+  var DEFAULT_VIEW = "listening";
+  var current = DEFAULT_VIEW;
   var currentMeta = null;
   // 防止用户快速连点时出现两次并行加载导致的重复渲染
   var pendingView = null;
@@ -148,9 +136,9 @@ window.CET = window.CET || {};
 
   function readHash() {
     var raw = String(location.hash || "").replace(/^#\/?/, "");
-    // 只接受已知视图 id，非法值一律回落首页，避免坏链接导致白屏
+    // 只接受已知视图 id，非法值一律回落听力页，避免坏链接导致白屏
     var ok = NAV.some(function (n) { return n.id === raw; });
-    return ok ? raw : "dashboard";
+    return ok ? raw : DEFAULT_VIEW;
   }
 
   function writeHash(id) {
@@ -262,14 +250,13 @@ window.CET = window.CET || {};
       label.textContent = now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日 · " + WEEK[now.getDay()];
     }
 
-    // 支持用带 hash 的链接直达某个页面（如 #listening）。
-    // readHash() 会把非法 hash 回落成 dashboard，所以坏链接不会白屏。
+    // 仅听力板块：默认直达听力页。readHash() 会把非法 hash 回落成 listening。
     var initial = readHash();
     current = initial;
     currentMeta = CET.views[current];
 
-    if (initial !== "dashboard" && VIEW_SCRIPTS[initial]) {
-      // 目标视图脚本还没加载，交给 setView 走异步加载路径
+    if (VIEW_SCRIPTS[initial]) {
+      // 听力视图脚本还没加载，交给 setView 走异步加载路径
       setView(initial);
     } else {
       renderView();
@@ -289,24 +276,10 @@ window.CET = window.CET || {};
       CET.ui.toast("已切换到" + (CET.store.state.theme === "light" ? "浅色" : "深色") + "主题", "success");
     });
 
-    document.getElementById("pointsPill").addEventListener("click", function () { setView("points"); });
-
-    document.getElementById("userBtn").addEventListener("click", function () {
-      var name = window.prompt("修改昵称（最多 12 个字符）", CET.store.state.user.name);
-      if (name === null) return;
-      name = name.trim().slice(0, 12);
-      if (!name) { CET.ui.toast("昵称不能为空", "warn"); return; }
-      CET.store.state.user.name = name;
-      CET.store.save();
-      refreshChrome();
-      CET.app.rerender();
-      CET.ui.toast("昵称已更新为「" + name + "」", "success");
-    });
-
     var brand = document.getElementById("brandLink");
-    brand.addEventListener("click", function (e) {
+    if (brand) brand.addEventListener("click", function (e) {
       e.preventDefault();
-      setView("dashboard");
+      setView("listening");
     });
   }
 

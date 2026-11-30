@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <title>四六级备考学习岛 · CET-4/CET-6 高频词汇与听力精听 | CET 学习岛</title>
-  <meta name="description" content="CET 学习岛是免费的四六级备考工具：按考纲归类的高频词汇、真题听力精听与逐句回放、口语跟读练习、学习小组打卡和积分激励。打开即用，无需注册，数据只保存在本机浏览器。" />
-  <meta name="keywords" content="四六级,四级,六级,CET4,CET6,四六级词汇,四六级高频词汇,四级听力,六级听力,听力精听,四六级口语,四六级备考" />
+  <title>四六级听力精听 · CET-4/CET-6 真题听力练习 | CET 听力岛</title>
+  <meta name="description" content="CET 听力岛是免费的四六级听力精听工具：真题听力原音、逐句原文与译文、逐句循环与倍速回放。打开即用，无需注册，数据只保存在本机浏览器。" />
+  <meta name="keywords" content="四六级,四级,六级,CET4,CET6,四级听力,六级听力,听力精听,真题听力,四六级备考" />
   <meta name="author" content="tangximo" />
   <meta name="robots" content="index,follow,max-image-preview:large" />
 
@@ -43,32 +43,26 @@
   <link rel="manifest" href="site.webmanifest" />
 
   <link rel="stylesheet" href="assets/css/main.css?v=20261130a" />
+  <link rel="stylesheet" href="assets/css/listening-pro.css?v=20261130b" />
 
   <!-- 版本号注入点：CI 会把这一行的 data-version 替换成当次构建版本，
        所有「按需加载」的脚本都会自动带上它，不再需要手工改每个 ?v= -->
-  <script id="cetBoot" data-version="20261130a">
+  <script id="cetBoot" data-version="20261130b">
     window.CET_VERSION = document.getElementById("cetBoot").getAttribute("data-version");
   </script>
 
   <!-- ============================================================
-       首屏同步加载（保持原始执行顺序不变，安全性最高）
+       听力专版 · 首屏同步加载
        ------------------------------------------------------------
-       相对原版移出的内容：
-         · 大数据文件：listening-extra(1.2MB) / listening-restore(277KB) /
-           listening-bounds(101KB) / listening-audio-online
-         · 6 个视图脚本中的 5 个（vocab/speaking/listening/groups/points）
-       这些改由 CET.loader 在用户真正进入对应页面时按需加载。
+       仅保留听力所需脚本。听力套题元数据首屏就位，
+       其余听力数据与视图由 CET.loader 按需加载。
        ============================================================ -->
 
-  <script src="assets/js/data/words-extra.js?v=20261129a"></script>
-  <script src="assets/js/data/words.js?v=20261105f"></script>
-
-  <!-- 听力：套题列表元数据（首页要显示「已完成 X / Y 套」，必须首屏有） -->
+  <!-- 听力：套题列表元数据 -->
   <script src="assets/js/data/listening.js?v=20261125j"></script>
   <script src="assets/js/data/listening-cet4.js?v=20261125j"></script>
   <script src="assets/js/data/listening-cet6.js?v=20261125j"></script>
   <script src="assets/js/data/listening-2025-12.js?v=20261125j"></script>
-  <script src="assets/js/data/speaking.js?v=20261105f"></script>
 
   <!-- 核心 -->
   <script src="assets/js/core/store.js?v=20261105f"></script>
@@ -76,31 +70,24 @@
   <script src="assets/js/core/ui.js?v=20261105f"></script>
   <script src="assets/js/core/loader.js?v=20261125n"></script>
 
-  <!-- 首页视图（唯一同步加载的视图） -->
-  <script src="assets/js/views/dashboard.js?v=20261105f"></script>
-
   <!-- 入口必须最后 -->
-  <script src="assets/js/app.js?v=20261129b"></script>
+  <script src="assets/js/app.js?v=20261130c"></script>
 </head>
 <body>
   <div class="shell">
     <aside class="sidebar">
-      <a class="brand" href="#dashboard" data-nav="dashboard" id="brandLink">
+      <a class="brand" href="#listening" data-nav="listening" id="brandLink">
         <span class="brand-mark">CET</span>
         <span class="brand-copy">
-          <strong>学习岛</strong>
-          <small>四级 / 六级 备考舱</small>
+          <strong>听力岛</strong>
+          <small>四级 / 六级 精听舱</small>
         </span>
       </a>
       <nav class="nav" id="mainNav" aria-label="主导航"></nav>
       <div class="side-foot">
-        <div class="side-row">
-          <div class="side-stat"><span>今日积分</span><strong id="sideToday">0</strong></div>
-          <div class="side-stat"><span>连续打卡</span><strong id="sideStreak">0 天</strong></div>
-        </div>
-        <div class="side-level">
-          <div class="side-level-top"><span id="sideLevelName">初学新芽</span><span id="sideLevelPct">0%</span></div>
-          <div class="bar"><i id="sideLevelBar" style="width:0%"></i></div>
+        <div class="side-feature">
+          <span class="side-feature-ico">🎧</span>
+          <div><strong>真题精听</strong><small>逐句循环 · 倍速回放</small></div>
         </div>
         <p class="side-note">数据保存在本机浏览器<br />无需联网 · 可离线使用</p>
       </div>
@@ -113,18 +100,13 @@
           <h1 id="viewTitle">学习总览</h1>
         </div>
         <div class="topbar-actions">
+          <span class="topbar-badge">CET-4 / CET-6</span>
           <button class="icon-btn" id="themeBtn" type="button" title="切换主题" aria-label="切换主题">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <circle cx="12" cy="12" r="4.2" />
               <path d="M12 2.5v2.2M12 19.3v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6" />
             </svg>
           </button>
-          <button class="points-pill" id="pointsPill" type="button" title="查看积分明细">
-            <span class="points-dot"></span>
-            <span id="pointsValue">0</span>
-            <small>积分</small>
-          </button>
-          <button class="avatar" id="userBtn" type="button" aria-label="修改昵称">同学</button>
         </div>
       </header>
       <div id="viewRoot" class="view-root"></div>
