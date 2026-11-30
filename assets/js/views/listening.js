@@ -19,7 +19,7 @@ window.CET = window.CET || {};
   var pendingAudio = [];  // 批量导入后未匹配到套题的音频（也保存在 IndexedDB 里）
   var batch = { busy: false, last: null }; // 批量导入进度与最近一次结果
   var stopAt = null;      // 原音模式下「播到本句结束就停」的时间点（秒）
-  var fullView = null;    // 当前整页展开的篇目：{ section, backdrop, btn, escHandler }
+  var fullView = null;    // 当前整页展开的篇目：{ section, backdrop, btn, escHandler, ancestors }
   // 每句独立的倍速 / 循环 / 遍数：按套 + 句 id 存在 localStorage（刷新、切篇后仍保留）
   // v5：旧版本可能保存了高于 1× 的逐句倍速，不能让它继续覆盖原版语速。
   var LINE_CTL_KEY = "cet.listening.lineCtl.v5";
@@ -3020,6 +3020,7 @@ window.CET = window.CET || {};
     fullView = null;
     try {
       if (v.section) v.section.classList.remove("tp-full");
+      (v.ancestors || []).forEach(function (el) { el.classList.remove("tp-full-ancestor"); });
       if (v.backdrop && v.backdrop.parentNode) v.backdrop.parentNode.removeChild(v.backdrop);
       document.body.classList.remove("tp-full-open");
       if (v.escHandler) document.removeEventListener("keydown", v.escHandler);
@@ -3033,6 +3034,14 @@ window.CET = window.CET || {};
     closeFullView();
     var sec = document.querySelector('[data-tp="' + pi + '"]');
     if (!sec) return;
+    // 祖先上的 backdrop-filter / transform / filter 会制造固定定位包含块，
+    // 导致 position:fixed 被限制在卡片内并被裁切；展开期间临时解除这些属性。
+    var ancestors = [];
+    var p = sec.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      if (p.classList) { p.classList.add("tp-full-ancestor"); ancestors.push(p); }
+      p = p.parentElement;
+    }
     var backdrop = document.createElement("div");
     backdrop.className = "tp-full-backdrop";
     document.body.appendChild(backdrop);
@@ -3040,7 +3049,7 @@ window.CET = window.CET || {};
     document.body.classList.add("tp-full-open");
     var esc = function (e) { if (e.key === "Escape") closeFullView(); };
     document.addEventListener("keydown", esc);
-    fullView = { section: sec, backdrop: backdrop, btn: btn, escHandler: esc };
+    fullView = { section: sec, backdrop: backdrop, btn: btn, escHandler: esc, ancestors: ancestors };
     btn.textContent = "退出整页";
     btn.classList.add("active");
     var body = sec.querySelector(".tp-body");
