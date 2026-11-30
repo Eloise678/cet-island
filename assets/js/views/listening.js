@@ -1888,6 +1888,11 @@ window.CET = window.CET || {};
       if (isFinite(v) && v >= 1 && v <= 99) { return v; }
       return 1;
     }
+    // 逐句小段音频：按词级句界从真题原音切出的独立 mp3，原生控件可自由拖动
+    function lineClipOf(i) {
+      var map = (CET.data && CET.data.lineClips && CET.data.lineClips[set.id]) || null;
+      return (map && (map[String(i)] || map[i])) || "";
+    }
     // 句界：优先用 ffmpeg 停顿检测写进数据的 set.lineBounds（相对本篇 clip）；
     // 没有实测数据的套题才退回按句长估算。
     function clipTiming(p, i) {
@@ -1940,13 +1945,21 @@ window.CET = window.CET || {};
         var customInput = '<input type="number" class="line-reps-custom" data-line-reps-custom="' + i + '" ' +
           'min="1" max="99" step="1" value="' + (isPreset ? reps : reps) + '" ' +
           'aria-label="第 ' + (i + 1) + ' 句自定义循环遍数"' + (isPreset ? " hidden" : "") + " />";
-        return '<div class="line" data-line="' + i + '" tabindex="0">' +
+        var clipUrl = lineClipOf(i);
+        var lineAudio = clipUrl
+          ? '<div class="line-audio-row">' +
+              '<audio class="line-audio" controls preload="none" playsinline ' +
+                'aria-label="第 ' + (i + 1) + ' 句逐句音频" src="' + UI().esc(clipUrl) + '"></audio>' +
+            "</div>"
+          : "";
+        return '<div class="line' + (clipUrl ? " has-clip" : "") + '" data-line="' + i + '" tabindex="0">' +
           '<div class="line-main">' +
             '<span class="sp">' + UI().esc(line.sp) + "</span>" +
             '<span class="line-no">第 ' + (i + 1) + " 句</span>" +
             '<span class="txt">' + UI().esc(line.en) +
               '<span class="cn">' + UI().esc(line.cn) + "</span></span>" +
           "</div>" +
+          lineAudio +
           '<div class="line-ctl" data-ctl="' + i + '">' +
             '<button class="play-mini" data-line-play="' + i + '" type="button" title="播放这句">' +
               SPEAK_SM + "<span>播放这句</span></button>" +

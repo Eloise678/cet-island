@@ -344,3 +344,27 @@ input[type="range"] { accent-color: var(--lp-accent); }
   .tp-body { padding: 12px; }
   .tp .line .txt { font-size: 15px; }
 }
+
+/* ---------- 逐句小段音频（可自由拖动） ---------- */
+.tp .line.has-clip { padding-bottom: 13px; }
+.tp .line .line-audio-row {
+  display: flex;
+  align-items: center;
+  margin: 9px 0 8px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.tp .line .line-audio {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+.tp .line.active .line-audio-row {
+  border-color: rgba(124, 155, 255, 0.4);
+  background: rgba(124, 155, 255, 0.08);
+}
+@media (max-width: 640px) {
+  .tp .line .line-audio { height: 30px; }
+}
