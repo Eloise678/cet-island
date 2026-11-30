@@ -19,6 +19,7 @@ window.CET = window.CET || {};
   var pendingAudio = [];  // 批量导入后未匹配到套题的音频（也保存在 IndexedDB 里）
   var batch = { busy: false, last: null }; // 批量导入进度与最近一次结果
   var stopAt = null;      // 原音模式下「播到本句结束就停」的时间点（秒）
+  var fullView = null;    // 当前整页展开的篇目：{ section, backdrop, btn, escHandler }
   // 每句独立的倍速 / 循环 / 遍数：按套 + 句 id 存在 localStorage（刷新、切篇后仍保留）
   // v5：旧版本可能保存了高于 1× 的逐句倍速，不能让它继续覆盖原版语速。
   var LINE_CTL_KEY = "cet.listening.lineCtl.v5";
@@ -2011,7 +2012,7 @@ window.CET = window.CET || {};
             '<button class="chip' + (passLoop === pi ? " active" : "") + '" type="button" data-tp-loop="' + pi + '">本篇循环</button>' +
           "</div>"
         : "";
-      return '<section class="tp" data-tp="' + pi + '">' +
+      return '<section class="tp" data-tp="' + pi + '" data-tp-label="' + UI().esc(p.label) + '">' +
         '<div class="tp-head">' +
           '<span class="tag">' + UI().esc(p.kind) + "</span>" +
           "<b>" + UI().esc(p.label) + "</b>" +
@@ -2019,6 +2020,7 @@ window.CET = window.CET || {};
           '<span class="spacer"></span>' +
           '<button class="chip" type="button" data-tp-text="' + pi + '">显示原文</button>' +
           '<button class="chip active" type="button" data-tp-cn="' + pi + '">隐藏译文</button>' +
+          '<button class="chip primary" type="button" data-tp-full="' + pi + '">整页展开</button>' +
           '<button class="chip" type="button" data-tp-fold="' + pi + '">收起</button>' +
         "</div>" +
         '<div class="tp-body" data-tp-body="' + pi + '">' +
@@ -2346,6 +2348,12 @@ window.CET = window.CET || {};
         sec.classList.toggle("folded", !folded);
         btn.textContent = folded ? "收起" : "展开";
         btn.classList.toggle("active", !folded);
+      });
+    });
+    root.querySelectorAll("[data-tp-full]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (fullView && fullView.btn === btn) { closeFullView(); return; }
+        openFullView(parseInt(btn.getAttribute("data-tp-full"), 10), btn);
       });
     });
     root.querySelectorAll("[data-tp-go]").forEach(function (btn) {
@@ -3004,7 +3012,43 @@ window.CET = window.CET || {};
     }
   }
 
+  // 整页展开：让某一篇铺满整个视口，句子不再挤在卡片里滚动。
+  // 不移动 DOM 节点，仍保留在原 root 下，原有事件绑定与 root.querySelector 全部照常工作。
+  function closeFullView() {
+    if (!fullView) return;
+    var v = fullView;
+    fullView = null;
+    try {
+      if (v.section) v.section.classList.remove("tp-full");
+      if (v.backdrop && v.backdrop.parentNode) v.backdrop.parentNode.removeChild(v.backdrop);
+      document.body.classList.remove("tp-full-open");
+      if (v.escHandler) document.removeEventListener("keydown", v.escHandler);
+      if (v.btn) {
+        v.btn.textContent = "整页展开";
+        v.btn.classList.remove("active");
+      }
+    } catch (e) { /* 忽略清理异常 */ }
+  }
+  function openFullView(pi, btn) {
+    closeFullView();
+    var sec = document.querySelector('[data-tp="' + pi + '"]');
+    if (!sec) return;
+    var backdrop = document.createElement("div");
+    backdrop.className = "tp-full-backdrop";
+    document.body.appendChild(backdrop);
+    sec.classList.add("tp-full");
+    document.body.classList.add("tp-full-open");
+    var esc = function (e) { if (e.key === "Escape") closeFullView(); };
+    document.addEventListener("keydown", esc);
+    fullView = { section: sec, backdrop: backdrop, btn: btn, escHandler: esc };
+    btn.textContent = "退出整页";
+    btn.classList.add("active");
+    var body = sec.querySelector(".tp-body");
+    if (body) body.scrollTop = 0;
+  }
+
   function render(root) {
+    closeFullView();
     loadAudioStore();
     if (!ui.exam) { renderGrid(root); return; }
     var entry = examEntry(ui.exam);
