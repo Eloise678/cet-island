@@ -1884,7 +1884,9 @@ window.CET = window.CET || {};
     }
     function lineRepsOf(i) {
       var v = parseInt(lineReps[i], 10);
-      return (v === 1 || v === 3 || v === 5 || v === 10) ? v : 1;
+      // 预设 1/3/5/10，另外允许 1-99 的自定义遍数
+      if (isFinite(v) && v >= 1 && v <= 99) { return v; }
+      return 1;
     }
     // 句界：优先用 ffmpeg 停顿检测写进数据的 set.lineBounds（相对本篇 clip）；
     // 没有实测数据的套题才退回按句长估算。
@@ -1931,9 +1933,13 @@ window.CET = window.CET || {};
         var rt = lineRate(i);
         var onLoop = !!lineLoops[i];
         var reps = lineRepsOf(i);
+        var isPreset = (reps === 1 || reps === 3 || reps === 5 || reps === 10);
         var repOpts = [1, 3, 5, 10].map(function (n) {
-          return '<option value="' + n + '"' + (n === reps ? " selected" : "") + ">" + n + " 遍</option>";
-        }).join("");
+          return '<option value="' + n + '"' + (isPreset && n === reps ? " selected" : "") + ">" + n + " 遍</option>";
+        }).join("") + '<option value="custom"' + (isPreset ? "" : " selected") + ">自定义…</option>";
+        var customInput = '<input type="number" class="line-reps-custom" data-line-reps-custom="' + i + '" ' +
+          'min="1" max="99" step="1" value="' + (isPreset ? reps : reps) + '" ' +
+          'aria-label="第 ' + (i + 1) + ' 句自定义循环遍数"' + (isPreset ? " hidden" : "") + " />";
         return '<div class="line" data-line="' + i + '" tabindex="0">' +
           '<div class="line-main">' +
             '<span class="sp">' + UI().esc(line.sp) + "</span>" +
@@ -1950,7 +1956,7 @@ window.CET = window.CET || {};
             '<button class="line-loop' + (onLoop ? " on" : "") + '" data-line-loop="' + i + '" type="button" ' +
               'aria-label="第 ' + (i + 1) + ' 句循环" aria-pressed="' + (onLoop ? "true" : "false") + '">循环</button>' +
             '<label class="line-reps">遍数<select data-line-reps="' + i + '" aria-label="第 ' + (i + 1) + ' 句循环遍数">' +
-              repOpts + "</select></label>" +
+              repOpts + "</select>" + customInput + "</label>" +
             '<button class="line-calib' + (getBound(set.id, i) ? " on" : "") + '" data-line-calib="' + i + '" type="button" ' +
               'aria-label="校准第 ' + (i + 1) + ' 句句界" title="校准音频与这句话的对应时间">' +
               (getBound(set.id, i) ? "已校准" : "校准") + "</button>" +
@@ -2443,13 +2449,38 @@ window.CET = window.CET || {};
     root.querySelectorAll("[data-line-reps]").forEach(function (sel) {
       sel.addEventListener("change", function () {
         var i = parseInt(sel.getAttribute("data-line-reps"), 10);
-        var v = parseInt(sel.value, 10);
-        if (!(v === 1 || v === 3 || v === 5 || v === 10)) { v = 1; }
+        var numIn = root.querySelector('[data-line-reps-custom="' + i + '"]');
+        var v;
+        if (sel.value === "custom") {
+          if (numIn) { numIn.hidden = false; }
+          v = parseInt(numIn ? numIn.value : 1, 10);
+          if (!isFinite(v) || v < 1 || v > 99) { v = 1; }
+          if (numIn) { numIn.value = v; }
+        } else {
+          v = parseInt(sel.value, 10);
+          if (!isFinite(v) || v < 1 || v > 99) { v = 1; }
+          if (numIn) { numIn.hidden = true; }
+        }
         lineReps[i] = v;
         if (lineLoops[i]) { loopTotal = v; }
         saveLineCtl();
         setHint("第 " + (i + 1) + " 句循环遍数设为 " + v + " 遍", "");
       });
+    });
+    // 自定义遍数：直接输入 / 调整数字即时生效
+    root.querySelectorAll("[data-line-reps-custom]").forEach(function (numIn) {
+      function applyCustom() {
+        var i = parseInt(numIn.getAttribute("data-line-reps-custom"), 10);
+        var v = parseInt(numIn.value, 10);
+        if (!isFinite(v) || v < 1 || v > 99) { v = 1; }
+        numIn.value = v;
+        lineReps[i] = v;
+        if (lineLoops[i]) { loopTotal = v; }
+        saveLineCtl();
+        setHint("第 " + (i + 1) + " 句循环遍数设为 " + v + " 遍", "");
+      }
+      numIn.addEventListener("change", applyCustom);
+      numIn.addEventListener("input", applyCustom);
     });
     // 控件区 + 校准面板的点击/拖动/键盘事件不要冒泡到整句（否则会误触发播放）
     root.querySelectorAll(".line-ctl, .calib-panel").forEach(function (box) {
