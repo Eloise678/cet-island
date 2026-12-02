@@ -369,6 +369,31 @@ input[type="range"] { accent-color: var(--lp-accent); }
   .tp .line .line-audio { height: 30px; }
 }
 
+/* 对话说话人整轮播放器：男/女各一整段，不再逐句切碎 */
+.tp .line .turn-audio-row {
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  border-color: rgba(124, 155, 255, 0.32);
+  background: linear-gradient(135deg, rgba(124, 155, 255, 0.10), rgba(124, 155, 255, 0.03));
+}
+.tp .line .turn-badge {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(124, 155, 255, 0.18);
+  color: #8fa9ff;
+  border: 1px solid rgba(124, 155, 255, 0.35);
+}
+.tp .line .turn-badge.w {
+  background: rgba(255, 138, 176, 0.16);
+  color: #ff96bd;
+  border-color: rgba(255, 138, 176, 0.34);
+}
+.tp .line .turn-audio { flex: 1 1 240px; }
+
 /* ---------- 精听整页展开 ---------- */
 /* 取消精听逐句区的内部滚动条，整篇随页面自然展开 */
 .tp .transcript { max-height: none !important; overflow: visible !important; }

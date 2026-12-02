@@ -1894,6 +1894,27 @@ window.CET = window.CET || {};
       var map = (CET.data && CET.data.lineClips && CET.data.lineClips[set.id]) || null;
       return (map && (map[String(i)] || map[i])) || "";
     }
+    // 对话按说话人整轮切分：返回该轮首句的整轮音频信息。
+    // 同一人连续说的多句只挂一个播放器（男/女各一整段），不再逐句切碎。
+    function turnOf(i) {
+      var d = CET.data || {};
+      var tc = d.turnClips && d.turnClips[set.id];
+      if (!tc) return null;
+      var t = tc[String(i)] || tc[i];
+      return t || null;
+    }
+    // 该句是否落在某个整轮内部但不是首句（即被上一句的整轮播放器覆盖）
+    function speakersInTurn(i) {
+      var d = CET.data || {};
+      var tc = d.turnClips && d.turnClips[set.id];
+      if (!tc) return false;
+      for (var k in tc) {
+        var t = tc[k];
+        if (t && i > +k && i <= t.end) return true;
+      }
+      return false;
+    }
+    function isDialogue(p) { return /对话/.test(p.label || ""); }
     // 句界：优先用 ffmpeg 停顿检测写进数据的 set.lineBounds（相对本篇 clip）；
     // 没有实测数据的套题才退回按句长估算。
     function clipTiming(p, i) {
@@ -1947,13 +1968,28 @@ window.CET = window.CET || {};
           'min="1" max="99" step="1" value="' + (isPreset ? reps : reps) + '" ' +
           'aria-label="第 ' + (i + 1) + ' 句自定义循环遍数"' + (isPreset ? " hidden" : "") + " />";
         var clipUrl = lineClipOf(i);
-        var lineAudio = clipUrl
-          ? '<div class="line-audio-row">' +
+        var lineAudio = "";
+        var lineExtra = "";
+        // 是否处于对话整轮数据中（不依赖 passages 是否有对话标签：
+        // 2025 多套没有 passages 数组，前端会退化成"全文"段落，
+        // 因此直接用 turnClips 判断，确保所有 25-26 对话都按说话人整轮显示）
+        var hasTurnData = !!(CET.data && CET.data.turnClips && CET.data.turnClips[set.id]);
+        var turn = hasTurnData ? turnOf(i) : null;
+        if (turn) {
+          // 说话人整轮：一个播放器覆盖这一人连续说的全部句子
+          var spName = turn.sp === "M" ? "男声" : (turn.sp === "W" ? "女声" : "说话人");
+          lineAudio = '<div class="line-audio-row turn-audio-row">' +
+              '<span class="turn-badge ' + (turn.sp === "W" ? "w" : "m") + '">' + spName + " · 整轮 " + turn.n + " 句</span>" +
+              '<audio class="line-audio turn-audio" controls preload="none" playsinline ' +
+                'aria-label="' + spName + '整轮音频（第 ' + (i + 1) + ' 至 ' + (turn.end + 1) + ' 句）" src="' + UI().esc(turn.url) + '"></audio>' +
+            "</div>";
+        } else if (clipUrl && !(hasTurnData && speakersInTurn(i))) {
+          lineAudio = '<div class="line-audio-row">' +
               '<audio class="line-audio" controls preload="none" playsinline ' +
                 'aria-label="第 ' + (i + 1) + ' 句逐句音频" src="' + UI().esc(clipUrl) + '"></audio>' +
-            "</div>"
-          : "";
-        return '<div class="line' + (clipUrl ? " has-clip" : "") + '" data-line="' + i + '" tabindex="0">' +
+            "</div>";
+        }
+        return '<div class="line' + (clipUrl || turn ? " has-clip" : "") + '" data-line="' + i + '" tabindex="0">' +
           '<div class="line-main">' +
             '<span class="sp">' + UI().esc(line.sp) + "</span>" +
             '<span class="line-no">第 ' + (i + 1) + " 句</span>" +

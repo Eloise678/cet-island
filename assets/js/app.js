@@ -39,8 +39,10 @@ window.CET.views = window.CET.views || {};
       // 2026年6月四六级精听数据：必须在 listening-extra.js 之后执行
       // （listening-extra.js 会整体重赋 CET.data.listeningExtra，会覆盖先载入的数据）
       "assets/js/data/listening-2026.js?v=20261129cb",
-      // 2026年6月四级新闻2逐句小段音频映射（依赖 listening-2026.js 建立套题数据）
+      // 逐句小段音频映射（依赖 listening-2026.js 建立套题数据）
       "assets/js/data/listening-line-clips.js?v=20261202a",
+      // 对话按说话人整轮切分的音频映射（男/女各一整段）
+      "assets/js/data/listening-turn-clips.js?v=20261202b",
       // 以下 3 个是「精听版逐句原文」数据：往 CET.data.listening2025 数组里对应的
       // 套题上挂 lines / lineBounds / passages。必须让 listening-2025-12.js（首屏已加载）
       // 先建立数组，再执行这 3 个文件填充，最后才执行 views/listening.js 渲染。
